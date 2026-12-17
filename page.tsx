@@ -4,6 +4,7 @@ import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { fn } from "@/lib/config";
 import { getSessionEmail, signOut } from "@/lib/auth";
 import AuthScreen from "@/components/AuthScreen";
+import AdminPanel from "@/components/AdminPanel";
 import {
   AudioLines, ChevronDown, CircleStop, Menu, Mic, MicOff, Plus,
   Send, Settings2, Sparkles, Volume2, VolumeX, X
@@ -37,6 +38,9 @@ const LOCALES: Record<string, string> = {
   ha: "ha-NG", yo: "yo-NG", hi: "hi-IN", ja: "ja-JP"
 };
 
+// Dictée : le français par défaut (et pour le bambara, que les téléphones ne reconnaissent pas) au lieu de la langue du téléphone.
+const DICTATION_LOCALES: Record<string, string> = { ...LOCALES, bm: "fr-FR" };
+
 function isNativeApp(): boolean {
   if (typeof window === "undefined") return false;
   const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
@@ -66,6 +70,7 @@ function Chat() {
   const audioUrlRef = useRef<string | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceModeRef = useRef(false);
   const busyRef = useRef(false);
@@ -123,6 +128,14 @@ function Chat() {
     audioRef.current?.pause();
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
   }, []);
+
+  // La vidéo joue uniquement pendant que la voix parle.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (speaking) void video.play().catch(() => {});
+    else { video.pause(); video.currentTime = 0; }
+  }, [speaking]);
 
   async function speak(text: string) {
     if (!voiceEnabled) return;
@@ -235,7 +248,7 @@ function Chat() {
       await SpeechRecognition.removeAllListeners();
       finalTranscriptRef.current = "";
       const language = speechLanguage === "auto"
-        ? (preferredLanguage !== "auto" && LOCALES[preferredLanguage]) || (typeof navigator !== "undefined" ? navigator.language : "fr-FR")
+        ? (preferredLanguage !== "auto" && DICTATION_LOCALES[preferredLanguage]) || "fr-FR"
         : speechLanguage;
       await SpeechRecognition.addListener("partialResults", (data: { matches?: string[] }) => {
         const text = (data.matches?.[0] || "").trim();
@@ -252,7 +265,7 @@ function Chat() {
           stopListening();
           setInput("");
           void sendMessageRef.current(completed);
-        }, 1400);
+        }, 2800);
       });
       await SpeechRecognition.addListener("listeningState", (data: { status: string }) => {
         if (data.status !== "stopped") return;
@@ -292,7 +305,7 @@ function Chat() {
       de: "de-DE", it: "it-IT", zh: "zh-CN", sw: "sw-KE", bm: "fr-ML",
       ha: "ha-NG", yo: "yo-NG", hi: "hi-IN", ja: "ja-JP"
     };
-    recognition.lang = speechLanguage === "auto" ? localeByLanguage[preferredLanguage] || localeByLanguage.auto : speechLanguage;
+    recognition.lang = speechLanguage === "auto" ? DICTATION_LOCALES[preferredLanguage] || "fr-FR" : speechLanguage;
     recognition.continuous = true;
     recognition.interimResults = true;
     finalTranscriptRef.current = "";
@@ -317,7 +330,7 @@ function Chat() {
           stopListening();
           setInput("");
           void sendMessageRef.current(completed);
-        }, 1100);
+        }, 2800);
       }
     };
     recognition.onerror = (event) => {
@@ -449,37 +462,18 @@ function Chat() {
           </div>
         </header>
 
-        <div className="conversation" ref={scrollRef}>
-          {messages.length === 1 && (
-            <div className="welcome">
-              <div className="orb"><div className="orb-core"><AudioLines size={35}/></div></div>
-              <div className="eyebrow"><span/> L'INTELLIGENCE À VOTRE PORTÉE</div>
-              <h1>Allons au-delà<br/><em>des limites.</em></h1>
-              <p>Je suis BOUBOU MABEL. Posez vos questions, partagez vos idées et construisons quelque chose de grand ensemble.</p>
-              <div className="suggestions">
-                {suggestions.map(s => <button key={s} onClick={() => void sendMessage(s)}>{s}<span>↗</span></button>)}
-              </div>
+        <div className="conversation stage" ref={scrollRef}>
+          <h2 className="stage-question">{[...messages].reverse().find(m => m.role === "user")?.content || "Posez votre question"}</h2>
+          <video ref={videoRef} className="stage-art" muted loop playsInline preload="auto"
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/parle.mp4`}
+            poster={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/parle.jpg`} />
+          <div className="stage-status" role="status">{busy ? "BOUBOU MABEL cherche…" : listening ? "BOUBOU MABEL écoute…" : speaking ? "BOUBOU MABEL parle…" : "BOUBOU MABEL"}</div>
+          {!busy && messages.length > 1 && messages[messages.length - 1].role === "assistant" && (
+            <div className="stage-answer">
+              {messages[messages.length - 1].content}
+              <button type="button" onClick={() => speaking ? stopSpeaking() : speak(messages[messages.length - 1].content)}>{speaking ? "Arrêter" : "Écouter"}</button>
             </div>
           )}
-
-          <div className="message-list">
-            {messages.slice(messages.length === 1 ? 1 : 0).map((message, index) => (
-              <div className={`message-row ${message.role}`} key={`${index}-${message.role}`}>
-                {message.role === "assistant" && <div className="avatar"><AudioLines size={17}/></div>}
-                <div className="message-content">
-                  <div className="message-name">{message.role === "assistant" ? "BOUBOU MABEL" : "VOUS"}</div>
-                  <div className="message-text">{message.content}</div>
-                  {message.role === "assistant" && (
-                    <div className="message-tools">
-                      <button onClick={() => speak(message.content)} title="Écouter cette réponse"><Volume2 size={14}/> Écouter</button>
-                      {speaking && <button onClick={stopSpeaking} title="Arrêter la lecture"><CircleStop size={14}/> Arrêter</button>}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-            {busy && <div className="message-row assistant"><div className="avatar"><AudioLines size={17}/></div><div className="typing"><i/><i/><i/> <span>BOUBOU MABEL réfléchit…</span></div></div>}
-          </div>
         </div>
 
         {(listening || speaking || busy || voiceMode) && (
@@ -561,6 +555,7 @@ export default function Home() {
   return (
     <>
       <Chat />
+      <AdminPanel />
       <button
         type="button"
         onClick={() => { void signOut().then(() => setEmail(null)); }}

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOUBOU MABEL</title><link rel="stylesheet" href="chat.css"></head><body>
+<header><b>BOUBOU MABEL</b><span><button id="voice">🔇</button><button id="reset">Effacer</button><button id="out">Sortir</button></span></header>
+<form id="login" hidden>
+  <input id="email" type="email" placeholder="E-mail" required>
+  <input id="pass" type="password" placeholder="Mot de passe" minlength="6" required>
+  <button>Se connecter</button>
+  <p id="err"></p><small>Créez d’abord votre compte sur le site ou dans l’application.</small>
+</form>
+<main id="list"></main>
+<form id="send"><textarea id="text" rows="1" placeholder="Votre message…"></textarea><button>➤</button></form>
+<script src="chat.js"></script>
+</body></html>

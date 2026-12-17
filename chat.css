@@ -1,0 +1,11 @@
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:#050d20;color:#fff;font:15px system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;color:#d4af37;border-bottom:1px solid #2a3a63}
+button{background:#d4af37;color:#050d20;border:0;border-radius:8px;padding:6px 10px;margin-left:4px;font-weight:700}
+#list{flex:1;overflow-y:auto;padding:10px}
+#list p{white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 10px;border-radius:10px;background:#13234a;margin:0 0 8px}
+#list p.user{background:#2a3a63;margin-left:40px}
+#send{display:flex;padding:8px}
+input,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #2a3a63;background:#0a1736;color:#fff;font:inherit}
+#login{padding:12px;display:flex;flex-direction:column;gap:8px}

@@ -1,0 +1,6 @@
+{
+  "appId": "com.boubou.mabel",
+  "appName": "BOUBOU MABEL",
+  "webDir": "out",
+  "server": { "androidScheme": "https" }
+}

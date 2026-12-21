@@ -1,0 +1,46 @@
+name: Nettoyer le dépôt
+on:
+  workflow_dispatch:
+    inputs:
+      confirmer:
+        description: "Tapez OUI pour supprimer tout sauf .github et le dernier zip"
+        required: true
+        default: "non"
+permissions:
+  contents: write
+env:
+  ZIP_PREFIX: BOUBOU-MABEL-A-PLAT
+jobs:
+  nettoyer:
+    if: ${{ github.event.inputs.confirmer == 'OUI' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Supprimer les fichiers inutiles
+        run: |
+          shopt -s nullglob
+          keep=""; bt=0
+          for z in "$ZIP_PREFIX"*.zip; do
+            t=$(git log -1 --format=%ct -- "$z")
+            if [ "${t:-0}" -ge "$bt" ]; then bt=${t:-0}; keep="$z"; fi
+          done
+          [ -n "$keep" ] || { echo "::error::Aucun zip trouvé : rien n'est supprimé"; exit 1; }
+          echo ">>> Zip conservé : $keep"
+          todel=()
+          while IFS= read -r -d '' f; do
+            case "$f" in
+              .github/*) ;;
+              "$keep") ;;
+              *) todel+=("$f") ;;
+            esac
+          done < <(git ls-files -z)
+          echo ">>> ${#todel[@]} fichiers supprimés :"
+          printf '%s\n' "${todel[@]}"
+          [ ${#todel[@]} -gt 0 ] || { echo "Déjà propre."; exit 0; }
+          git rm -q -- "${todel[@]}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Nettoyage : suppression des anciens fichiers et zips"
+          git push

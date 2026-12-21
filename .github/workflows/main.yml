@@ -19,7 +19,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: unzip -q boubou-mabel-complet.zip -d app
+      - name: Décompresser la base puis les correctifs
+        run: |
+          shopt -s nullglob
+          unzip -q boubou-mabel-complet.zip -d app
+          for z in boubou-mabel-micro-corrige*.zip \
+                   boubou-mabel-personnage.zip \
+                   boubou-mabel-video.zip \
+                   boubou-mabel-voix-continue*.zip \
+                   boubou-mabel-video-3d.zip \
+                   boubou-mabel-affichage-corrige.zip; do
+            echo ">>> Application de $z"
+            unzip -q -o "$z" -d app
+          done
       - run: |
           cd app
           npm install
@@ -44,7 +56,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: unzip -q boubou-mabel-complet.zip -d app
+      - name: Décompresser la base puis les correctifs
+        run: |
+          shopt -s nullglob
+          unzip -q boubou-mabel-complet.zip -d app
+          for z in boubou-mabel-micro-corrige*.zip \
+                   boubou-mabel-personnage.zip \
+                   boubou-mabel-video.zip \
+                   boubou-mabel-voix-continue*.zip \
+                   boubou-mabel-video-3d.zip \
+                   boubou-mabel-affichage-corrige.zip; do
+            echo ">>> Application de $z"
+            unzip -q -o "$z" -d app
+          done
       - run: cd app && npm install && npm run build && touch out/.nojekyll
         env:
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
